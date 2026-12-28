@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RadO(AR)nc</title>
+<meta name="description" content="RadO(AR)nc is a daily study tool for radiation oncology organ-at-risk (OAR) dose constraints. It shows one new OAR a day as a flashcard, asks how well you know it, and brings it back on an Anki-style spaced repetition schedule. Cards compare NCCN limits with landmark trial limits and can be browsed by disease site or by how well they are known. Sky blue page with a body map of organs.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Lexend:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10151c);--ink:light-dark(#0c1a2b,#eef4fa);--soft:light-dark(#4a5a6c,#a9b8c8);--field:light-dark(#86cdfb,#12395a);--panel:light-dark(#fff,#18212c);--line:light-dark(#d5dde5,#2f3c4b);--tint:light-dark(#eef7fe,#1d2a38);--sun:#ffd630;--btn:light-dark(#0c1a2b,#ffd630);--btnink:light-dark(#fff,#0c1a2b);
+--l0:light-dark(#fff,#2b3a4a);--l1:#d9362b;--l2:#f39a26;--l3:#0f8577;--l4:#2a55d8;--same:light-dark(#0b6b60,#5fd3c4);--part:light-dark(#8a5200,#ffbd66);--diff:light-dark(#b3241a,#ff9187)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Lexend,Figtree,system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,4.4vw,42px);font-weight:600}h3{font-size:19px;font-weight:600}p{margin:0;max-width:68ch}
+button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+.wrap{max-width:1180px;margin:auto;padding-inline:max(16px,3vw)}
+.band{background:var(--field)}.b{min-height:46px;border:2px solid var(--btn);border-radius:12px;background:var(--btn);color:var(--btnink);font-weight:700;padding:8px 18px}.b.q{background:transparent;color:var(--ink);border-color:var(--ink)}
+.s{color:var(--soft);font-size:14.5px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header .wrap{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;padding-block:12px}
+h1{font-size:clamp(28px,4vw,34px);font-weight:700;letter-spacing:-.02em;margin-right:auto}
+nav{display:flex;gap:4px;overflow-x:auto;max-width:100%}
+nav a{flex:none;text-decoration:none;font-weight:600;padding:10px 13px;border-radius:12px;min-height:44px}
+nav a[aria-current]{background:var(--ink);color:var(--bg)}nav b{font-size:13px;background:var(--sun);color:#0c1a2b;border-radius:9px;padding:1px 7px;margin-left:5px}
+@media(max-width:480px){nav{gap:0;width:100%;justify-content:space-between}nav a{padding:10px 8px;font-size:15px}}
+#pre{background:var(--ink);color:var(--bg);font-size:14.5px}#pre .wrap{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding-block:4px}
+#pre button{background:none;border:0;color:inherit;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 4px;font-weight:600}
+</style>
+<header class="band"><div class="wrap"><h1>RadO(AR)nc</h1>
+<nav aria-label="Main"><a href="#today">Today</a><a href="#review">Review<b id="due" hidden></b></a><a href="#browse">Browse</a><a href="#know">My ratings</a><a href="#about">About</a></nav></div></header>
+<div id="pre" hidden><div class="wrap"><span id="pretxt">Example version</span><button id="p-sample">Load sample ratings</button><button id="p-next">Next day</button><button id="p-reset">Start fresh</button></div></div>
+<main id="main"><div class="band"><div class="wrap" style="padding-block:40px"><p id="load">Loading the constraint tables…</p></div></div></main>
+<style>
+.hero{padding-block:26px 40px}.stage{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}
+.top{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:space-between;margin-bottom:16px}.top p{font-weight:600}
+.fig svg{display:block;width:100%;height:auto}.fig .skin0{fill:light-dark(#fff,#1c4c74);stroke:var(--ink);stroke-width:2}
+.fig [data-s]{stroke:var(--ink);stroke-width:1.3;fill:light-dark(#d9effd,#2b628f);stroke-linejoin:round}.fig .ln{fill:none!important;stroke-linecap:round;stroke:light-dark(#8fb9d6,#4f86b3)}.fig .bone{stroke:light-dark(#c9dae6,#356287)}
+.fig .on{fill:var(--sun)!important}.fig .ln.on{stroke:var(--sun)!important;fill:none!important}.fig .ring{fill:none;stroke:var(--l1);stroke-width:1.6}.fig .ring:nth-of-type(2){stroke:var(--l2)}.fig .ring:nth-of-type(3){stroke:var(--l4)}
+.side{display:none}
+.card{background:var(--panel);border-radius:22px;padding:clamp(18px,3vw,32px)}
+.card header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px}.card header .loc{width:104px;height:104px;border-radius:50%;overflow:hidden;background:var(--field);grid-row:1/4;grid-column:2}.loc svg{width:100%;height:100%}
+.card header>*{grid-column:1}.where{font-weight:600}.ask{margin:20px 0 10px;font-weight:600;font-size:18px}
+.blank{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0 0 20px;padding:0;list-style:none}
+.blank li{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--tint);border-radius:12px;padding:10px 16px;font-weight:600}.blank i{font:600 22px Lexend,sans-serif;color:var(--soft)}
+.m{border-top:2px solid var(--ink);padding:14px 0 18px}.m>div:first-child{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;align-items:baseline}
+.v{font-weight:700;font-size:15px}.v span{font:700 20px/1 Lexend,sans-serif;margin-right:6px}.same{color:var(--same)}.part{color:var(--part)}.diff{color:var(--diff)}.one,.range{color:var(--soft)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:8px}.two h4{margin:0 0 2px;font-size:14px;font-weight:600;color:var(--soft)}
+.l{margin-top:8px}.l .num{font-size:clamp(20px,2.6vw,25px);font-weight:600}.l .num.t{font-size:17px;line-height:1.3}.l small{display:block;font-size:14px;line-height:1.35}.l.ref{padding-left:10px;border-left:2px dashed var(--soft)}
+.why{font-size:14.5px;margin-top:8px;color:var(--soft)}
+.rate{position:sticky;bottom:0;z-index:2;background:var(--panel);border-top:2px solid var(--ink);margin:0 calc(-1*clamp(18px,3vw,32px));padding:12px clamp(18px,3vw,32px) 14px}
+.rate p{font-weight:700;margin-bottom:8px}.rate div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rate button{border:0;border-radius:12px;padding:9px 4px;min-height:58px;font-weight:700;line-height:1.2;color:#fff}.rate small{display:block;font-weight:500;font-size:13px}
+.k1{background:var(--l1)}.k2{background:var(--l2);color:#0c1a2b!important}.k3{background:var(--l3)}.k4{background:var(--l4)}.k0{background:var(--l0);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.more{margin-top:26px}.ents{display:grid;gap:14px;margin-top:12px}.ent{background:var(--tint);border-radius:14px;padding:14px 16px}
+.ent h4{margin:0 0 6px;font-size:16px}dl{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr);gap:3px 12px;margin:0;font-size:15px}dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}
+.flag{font-weight:700;color:var(--diff)}.story{background:var(--sun);color:#0c1a2b;border-radius:14px;padding:14px 16px;margin-top:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chip{border:1.5px solid var(--ink);background:transparent;border-radius:22px;min-height:44px;padding:6px 14px;font-weight:600;font-size:15px;text-align:left}.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.undo{margin-top:14px}
+@media(min-width:900px){.side{display:block;position:sticky;top:10px}.stage.f{grid-template-columns:300px minmax(0,1fr);gap:44px}.stage.f .loc{display:none}}
+@media(max-width:480px){.rate small{font-size:13px}.rate button{font-size:14px}dl{grid-template-columns:minmax(0,1fr)}dt{margin-top:5px;font-size:14px}.card header .loc{width:78px;height:78px}}
+</style>
+<style>
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-top:18px}.filters label{font-weight:600;font-size:14.5px}
+select,input[type=search],textarea{display:block;width:100%;min-height:46px;margin-top:4px;border:2px solid var(--ink);border-radius:12px;background:var(--panel);padding:8px 12px;font-size:16px;font-weight:500}
+.list{padding-block:22px 50px}.list h3{margin:26px 0 6px}.it{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:11px 4px;min-height:52px}
+.it:hover{background:var(--tint)}.dot{width:14px;height:14px;border-radius:50%}.it b{font-weight:600}.it .s{display:block}.it .v{text-align:right;font-size:14px}
+.note{background:var(--tint);border-radius:12px;padding:12px 16px;margin-top:14px}
+.big{display:flex;flex-wrap:wrap;gap:10px 34px;margin-top:16px}.big div{font-weight:600}.big .num{display:block;font-size:40px;font-weight:600}
+.kn .fig{max-width:260px;margin-inline:auto}.kn{display:grid;grid-template-columns:minmax(0,1fr);gap:30px;padding-block:28px 10px}@media(min-width:760px){.kn{grid-template-columns:260px minmax(0,1fr);gap:44px}}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.6em;gap:12px;align-items:center;width:100%;background:none;border:0;padding:5px 0;min-height:44px;text-align:left;font-weight:600;font-size:15px}.bar i{display:flex;height:24px;border-radius:7px;overflow:hidden;border:1.5px solid var(--ink)}.bar i u{box-shadow:none;height:100%}.bar span:last-child{text-align:right;font-weight:500}
+.lv{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 10px;font-size:15px;font-weight:600}.lv span{display:flex;gap:7px;align-items:center}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px;padding-block:14px 50px;align-items:start}.col{border-radius:16px;background:var(--tint);overflow:hidden}.col h3{padding:12px 16px;color:#fff}.col h3.k0{color:var(--ink)}.col .it{padding-inline:14px;grid-template-columns:minmax(0,1fr)}.col p{padding:12px 16px}
+.txt{padding-block:28px 50px;display:grid;gap:30px}.txt p,.txt li{max-width:70ch}.txt ul{margin:8px 0;padding-left:20px}.txt p+p{margin-top:10px}.txt h3{margin-bottom:8px}
+dialog{width:min(780px,calc(100% - 20px));max-height:92vh;border:0;border-radius:22px;padding:0;background:var(--panel);color:var(--ink);overflow:auto}dialog::backdrop{background:#0009}#x{position:sticky;top:8px;float:right;margin:8px 8px 0 0;z-index:3}
+footer{padding-block:20px 34px;border-top:1px solid var(--line)}
+@media(max-width:480px){.bar{grid-template-columns:minmax(0,8em) minmax(0,1fr) 3.2em;gap:8px}.it{grid-template-columns:14px minmax(0,1fr)}.it .v{grid-column:2;text-align:left}}
+</style>
+<dialog id="dlg" aria-label="OAR details"><button class="b" id="x">Close</button><div class="card" id="dbody"></div></dialog>
+<footer><div class="wrap s">Study aid only. Both source tables ask you to check each limit against the original paper, protocol or current NCCN page before using it for planning.<br><b>RadO(AR)nc is an independent educational project. It is not affiliated with, sponsored by or officially endorsed by NCCN or any of the authors, trial groups, journals or organizations referenced here.</b></div></footer>
+<script>
+{
+/* true shows a strip with sample ratings and a next-day button, for testing. */
+const PREVIEW = false;
+const KEY = 'radoarnc-v1';
+const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LV = ['Not seen yet', 'No idea', 'Shaky', 'Know it', 'Know it cold'];
+const VD = {same:['=','In unison'], part:['≈','Partly agree'], diff:['≠','Contradict']};
+const SITENOTE = {
+  prostate:'NCCN asks for recognized OAR constraints for prostate but prints none, so these cards rest on the landmark trials table.',
+  breast:'NCCN says to evaluate heart and lung on the DVH for breast but prints no numeric limits.',
+  brain:'For adult CNS, NCCN prints only a radiosurgery V12 trigger. It has no table for brainstem, optic structures or cord.',
+  liver:'For hepatocellular cancer, NCCN says constraints must be met, and that lower normal-tissue doses may be needed in Child-Pugh B7, but prints no numbers.',
+  sarc:'NCCN says dose is set by normal tissue tolerance for soft tissue sarcoma but prints no numbers.',
+  kidney:'NCCN refers to FASTRACK II here and does not print these numbers. The values come from a reprint, so verify them against the trial appendix.',
+  panc:'NCCN gives conventional chemoradiation limits and states that no definitive SBRT constraints exist.'};
+let D, C = {}, SN = {}, mem = null, lastUndo = null;
+
+/* ---------- saved progress (this browser only) ---------- */
+const fresh = () => ({v:1, c:{}, daily:null, focus:'', off:0, sample:false, ui:{site:'', organ:'', lv:'', ag:'', q:'', sort:'site', ks:''}, q:null});
+let S = fresh();
+const load = () => { try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.c) S = {...fresh(), ...x, ui:{...fresh().ui, ...x.ui}}; } catch (e) {} };
+let saveOK = true;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { saveOK = false; } };
+
+/* ---------- dates ---------- */
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const add = (s, n) => { const [y,m,d] = s.split('-').map(Number); return iso(new Date(y, m-1, d+n, 12)); };
+const today = () => add(iso(new Date()), PREVIEW ? S.off || 0 : 0);
+const gap = (a, b) => Math.round((Date.parse(b+'T12:00Z') - Date.parse(a+'T12:00Z')) / 864e5);
+const nice = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d,12).toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'}); };
+
+/* ---------- spaced repetition: SM-2 style, four ratings ---------- */
+function next(st, r, t) {
+  const o = st || {iv:0, ez:2.5, n:0, h:[]};
+  let ez = Math.max(1.3, Math.min(3, o.ez + [0,-.2,-.15,0,.15][r]));
+  const el = o.last ? gap(o.last, t) : 0;            // days since the last look
+  const base = Math.max(1, el || Math.min(o.iv, 1)); // early reviews do not inflate the interval
+  let iv;
+  if (r === 1) iv = 0;
+  else if (!o.iv) iv = [0,0,1,3,7][r];
+  else if (r === 2) iv = Math.max(1, Math.round(base * 1.2));
+  else if (r === 3) iv = Math.max(el >= o.iv ? o.iv + 1 : o.iv, Math.round(base * ez), 3);
+  else iv = Math.max(el >= o.iv ? o.iv + 2 : o.iv, Math.round(base * ez * 1.3), 7);
+  iv = Math.min(iv, 365);
+  return {r, iv, ez:+ez.toFixed(2), n:o.n+1, last:t, first:o.first || t, due:add(t, iv), h:[...o.h, [t, r]].slice(-60)};
+}
+const when = n => n === 0 ? 'again today' : n === 1 ? 'tomorrow' : n < 31 ? `in ${n} days` : n < 60 ? 'in 1 month' : `in ${Math.round(n/30)} months`;
+const lv = id => S.c[id]?.r || 0;
+const due = () => { const t = today(); return Object.keys(S.c).filter(id => C[id] && S.c[id].due <= t && !(id === S.daily?.id && S.daily.date === t && !S.daily.done)).sort((a,b) => S.c[a].due < S.c[b].due ? -1 : S.c[a].due > S.c[b].due ? 1 : S.c[a].r - S.c[b].r); };
+function pick() { return (D.cards.find(c => !S.c[c.id] && (!S.focus || c.d.includes(S.focus))) || D.cards.find(c => !S.c[c.id]))?.id; }
+function daily() {
+  const t = today();
+  if (!S.daily || S.daily.date !== t || !C[S.daily.id]) { const id = pick(); S.daily = id ? {date:t, id, done:false, shown:false, more:0} : {date:t, id:null, done:true}; save(); }
+  return S.daily;
+}
+function streak() {
+  const days = new Set(Object.values(S.c).flatMap(x => x.h.map(h => h[0]))); let t = today(), n = 0;
+  if (!days.has(t)) t = add(t, -1);
+  while (days.has(t)) { n++; t = add(t, -1); } return n;
+}
+
+/* ---------- body map ---------- */
+const P = (s, d, x='') => `<path data-s="${s}" d="${d}" ${x}/>`, EL = (s,x,y,a,b=a) => `<ellipse data-s="${s}" cx="${x}" cy="${y}" rx="${a}" ry="${b}"/>`, LN = (s,d,w) => `<path class="ln" data-s="${s}" d="${d}" style="stroke-width:${w}"/>`;
+const BODY = `<path class="skin0" data-k="skin" d="M150 8C186 8 197 38 193 68C190 92 180 104 173 112L173 130C192 144 234 144 250 164C262 184 264 240 268 312L243 314C240 262 236 226 228 206C226 250 222 292 227 332C234 372 240 430 234 520L160 520L153 432L147 432L140 520L66 520C60 430 66 372 73 332C78 292 74 250 72 206C64 226 60 262 57 314L32 312C36 240 38 184 50 164C66 144 108 144 127 130L127 112C120 104 110 92 107 68C103 38 114 8 150 8Z"/>`
+ + LN('bone','M104 408L100 512M196 408L200 512',9) + P('marrow','M88 338C96 322 126 330 136 352L128 378C110 378 90 364 88 338ZM212 338C204 322 174 330 164 352L172 378C190 378 210 364 212 338Z')
+ + LN('rib','M82 176C78 210 80 240 88 262M218 176C222 210 220 240 212 262',4) + LN('cord','M150 92L150 338',7)
+ + P('brain','M150 16C176 16 187 34 184 50C182 64 166 68 150 68C134 68 118 64 116 50C113 34 124 16 150 16Z') + EL('stem',150,76,6,9) + LN('optic','M136 70L150 64L164 70',3) + EL('eye',134,74,6,4.5) + EL('eye',166,74,6,4.5) + EL('cochlea',114,76,4) + EL('cochlea',186,76,4)
+ + EL('parotid',116,91,5,8) + EL('parotid',184,91,5,8) + LN('mandible','M122 96C126 112 140 117 150 117C160 117 174 112 178 96',4.5) + EL('oral',150,97,12,6) + EL('smg',134,107,5,3.4) + EL('smg',166,107,5,3.4) + EL('pharynx',150,110,5,6) + P('larynx','M144 118L156 118L154 129L146 129Z') + P('thyroid','M139 131C139 141 148 141 150 136C152 141 161 141 161 131C156 134 144 134 139 131Z') + LN('carotid','M135 114L137 144M165 114L163 144',3) + LN('plexus','M168 132C184 146 204 148 226 162M132 132C116 146 96 148 74 162',3)
+ + P('lung','M138 156C116 146 90 176 88 226C87 246 92 256 104 250C120 244 138 246 140 230ZM162 156C184 146 210 176 212 226C213 246 208 256 196 250C184 246 178 232 164 226Z') + LN('esoph','M154 140L155 262',4) + LN('airway','M150 142L150 176M150 176L134 192M150 176L166 190',5) + LN('vessels','M158 204C156 176 178 168 176 204',5)
+ + P('heart','M146 200C152 188 172 190 184 206C194 222 190 242 176 246C158 248 144 224 146 200Z') + EL('breast',108,222,13,10) + EL('breast',204,222,11,10)
+ + EL('kidney',112,300,9,15) + EL('kidney',188,296,9,15) + EL('spleen',210,268,8,13)
+ + P('liver','M90 262C100 250 140 250 168 260C160 276 132 290 104 292C92 290 88 274 90 262Z') + P('stomach','M160 262C176 250 200 258 198 274C194 292 172 296 160 288C170 284 172 272 160 262Z') + P('pancreas','M136 296C152 286 176 292 188 288C184 300 160 304 138 304Z') + LN('duod','M140 290C126 294 126 312 142 312',5)
+ + P('bowel','M108 324C104 312 124 316 134 318C150 312 176 312 192 322C198 344 188 356 172 354C160 360 142 360 130 354C112 356 106 342 108 324Z') + LN('bowel','M118 332C130 322 136 344 148 332C160 322 166 344 182 332',2)
+ + P('rectum','M142 360C150 356 160 360 158 372L156 396L145 396C147 384 138 370 142 360Z') + EL('bladder',150,386,15,10) + EL('fem',104,392,10) + EL('fem',196,392,10) + EL('genital',150,404,7,6) + EL('gonad',138,416,4.5) + EL('gonad',162,416,4.5);
+const svg = (vb, lab) => `<svg viewBox="${vb}" role="img" aria-label="${esc(lab)}">${BODY}<g class="rings"></g></svg>`;
+function mark(root, s) {
+  $$('.fig svg, .loc svg', root).forEach(v => {
+    const it = s === 'skin' ? [$('.skin0', v)] : $$(`[data-s="${s}"]`, v); if (!it[0]) return;
+    it.forEach(e => { e.classList.add('on'); if (s !== 'skin' && s !== 'brain') e.parentNode.insertBefore(e, $('.rings', v)); });
+    let b; try { b = it[0].getBBox(); } catch (e) { return; }
+    if (s === 'skin') return;
+    let x = b.x + b.width/2, y = b.y + b.height/2, r = Math.max(b.width, b.height)/2;
+    if (s === 'cord') { y = 130; r = 14; }
+    $('.rings', v).innerHTML = [7,14,21].map((k,i) => `<ellipse class="ring" cx="${x}" cy="${y}" rx="${Math.max(b.width/2, s==='cord'?4:0)+k}" ry="${(s==='cord'?r:b.height/2)+k}"/>`).join('');
+    if (v.closest('.loc')) { const z = Math.max(52, r + 32); v.setAttribute('viewBox', `${x-z} ${y-z} ${2*z} ${2*z}`); }
+  });
+}
+
+/* ---------- a card ---------- */
+const E = k => D.entries[k], isN = k => k[0] === 'N';
+const pm = s => esc(s).replace(/(PMIDs? )?(\d{8})/g, (m, a, n) => `${a||''}<a href="https://pubmed.ncbi.nlm.nih.gov/${n}/" target="_blank" rel="noopener">${n}</a>`);
+const val = s => `<span class="num ${s.length > 16 ? 't' : ''}">${esc(s)}</span>`;
+const siteNames = c => c.d.map(s => SN[s]).join(' and ');
+function verdict(m) {
+  if (VD[m.v]) return [m.v, ...VD[m.v]];
+  const n = m.x.some(x => isN(x[0])); return m.v === 'one' ? ['one', '', n ? 'NCCN only' : 'Landmark trials only'] : ['range', '', n ? 'NCCN only, values vary' : 'Trials only, values differ'];
+}
+const vtag = m => { const [k, g, t] = verdict(m); return `<span class="v ${k}">${g ? `<span aria-hidden="true">${g}</span>` : ''}${t}</span>`; };
+function side(m, n) {
+  const seen = new Set();
+  return m.x.filter(x => isN(x[0]) === n).filter(x => { const k = [x[1],x[2],E(x[0]).src,x[3]].join('|'); return seen.has(k) ? false : seen.add(k); }).map(([k,l,h,r]) => {
+    const e = E(k); return `<div class="l ${r ? 'ref' : ''}">${l ? val(l) : ''}${h ? `<small>${l ? 'Hard limit ' : ''}${l ? `<b>${esc(h)}</b>` : val(h) + ' hard limit'}</small>` : ''}<small>${esc(e.src)}${/scal|full thick|Thecal/.test(e.oar) ? ', ' + esc(e.oar.toLowerCase()) : ''}${r ? `. Reference from: ${esc(e.site.toLowerCase())}` : ''}</small>${e.bad ? '<small class="flag">This limit failed. Do not use.</small>' : ''}${e.np ? '<small class="flag">Not printed by NCCN; from a trial reprint</small>' : ''}${/CHECK/.test(e.note||'') ? '<small class="flag">Flagged to check, see note below</small>' : ''}</div>`; }).join('') || '<p class="s" style="margin-top:8px">No limit listed</p>';
+}
+function why(m) {
+  if (m.c === 'copy') return 'Not independent: the landmark table took this number from the same NCCN page.';
+  if (m.c === 'ref') return {same:'Same number, but', part:'Overlaps, but', diff:'Different number, and'}[m.v] + ' the landmark figure comes from a general or different-site source, not this setting.';
+  return '';
+}
+const ST = {A:'A: NCCN names this trial or protocol as the source', B:'B: NCCN names no source, but the same number was confirmed in this publication', C:'C: closest or probable source, partial match or number not confirmed', D:'D: no origin found'};
+const TX = t => t.replace(/^Not split/, 'RT and CRT not separated');
+const EV = {'Randomized test':'Randomized test: a randomized trial compared sparing with not sparing', 'Trial rule':'Trial rule: written into a prospective trial and patients were treated under it', 'Institutional rule':'Institutional rule: one center’s planning limit, reported retrospectively', 'Outcome-derived':'Outcome-derived: cutoff or model fitted to toxicity after treatment', 'Pooled review':'Pooled review: QUANTEC, HyTEC, PENTEC, AAPM or similar'};
+function ent(k) {
+  const e = E(k), n = isN(k), f = (a, b) => b ? `<dt>${a}</dt><dd>${b}</dd>` : '';
+  return `<article class="ent"><h4>${esc(e.oar)}: ${esc(e.met)} ${esc(e.lim || e.hard)}</h4><dl>${f('Disease site', esc(e.site))}${f('Treatment', esc(TX(e.tx)))}${f('Fractionation', esc(e.dose))}${e.lim ? f('Hard limit', esc(e.hard)) : f('Hard limit', esc(e.hard) + ' (no soft limit)')}${f('Evidence', esc(EV[e.ev] || ''))}${f('Toxicity result', esc(e.tox))}${f('Origin', pm(e.org))}${f('Origin status', esc(ST[e.st] || e.st))}${f('Number seen in', e.num ? (e.num === 'Primary' ? 'The study’s own paper' : 'Another publication that quotes it') : '')}${f('NCCN page', esc(e.pg))}${f('Note', e.note ? `<span class="${/CHECK/.test(e.note) ? 'flag' : ''}">${pm(e.note)}</span>` : '')}${f('Source', `${n ? 'NCCN table' : 'Landmark trials table'}, row ${k.slice(1)}`)}</dl></article>`;
+}
+const loc = c => `<div class="loc fig">${svg('90 90 120 120', c.o + ' location')}</div>`;
+function head(c) {
+  const ids = [...new Set(c.m.flatMap(m => m.x.filter(x => !x[3]).map(x => x[0])))], tx = [...new Set(ids.map(k => E(k).tx))].filter(x => x !== 'Not stated');
+  return `<header><p class="where">${esc(siteNames(c))}</p><h2>${esc(c.o)}</h2><p>${esc(c.g)}${tx.length ? `<br><span class="s">Treatment: ${esc([...new Set(tx.map(TX))].slice(0,4).join('; '))}</span>` : ''}</p>${loc(c)}</header>`;
+}
+function answer(c) { return c.m.map(m => `<section class="m"><div><h3>${esc(m.k)}</h3>${vtag(m)}</div><div class="two"><div><h4>NCCN</h4>${side(m, true)}</div><div><h4>Landmark trials</h4>${side(m, false)}</div></div>${why(m) ? `<p class="why">${why(m)}</p>` : ''}</section>`).join(''); }
+function detail(c) {
+  const ids = [...new Set(c.m.flatMap(m => m.x.map(x => x[0])))], rel = D.cards.filter(x => x.id !== c.id && x.s === c.s && x.o.split(' ')[0] === c.o.split(' ')[0]);
+  const grp = [['NCCN', ids.filter(isN)], ['Landmark trials', ids.filter(k => !isN(k))]].filter(g => g[1].length);
+  return `${c.w.map(i => D.stories[i]).map(s => `<div class="story"><h3>What changed: ${esc(s[0])}</h3><p><b>Before:</b> ${esc(s[1])}. <b>After:</b> ${esc(s[2])}.</p></div>`).join('')}
+  <div class="more"><h3>Where each number comes from</h3>${grp.map(g => `<p class="s" style="margin-top:12px;font-weight:600">${g[0]}</p><div class="ents">${g[1].map(ent).join('')}</div>`).join('')}</div>
+  ${rel.length ? `<div class="more"><h3>Same organ, other settings</h3><div class="chips">${rel.map(x => `<button class="chip" data-open="${x.id}">${esc(SN[x.d[0]])}: ${esc(x.g)}</button>`).join('')}</div></div>` : ''}`;
+}
+const rates = (id, q) => `<div class="rate"><p>${q}</p><div>${[1,2,3,4].map(r => `<button class="k${r}" data-rate="${r}" data-id="${id}">${LV[r]}<small>${when(next(S.c[id], r, today()).iv)}</small></button>`).join('')}</div></div>`;
+const study = (c, shown) => `<article class="card" data-card="${c.id}">${head(c)}${shown ? `<div style="margin-top:18px">${answer(c)}</div>${rates(c.id, 'How well did you know it?')}${detail(c)}`
+  : `<p class="ask">What limits would you hold it to?</p><ul class="blank">${c.m.map(m => `<li>${esc(m.k)}<i>?</i></li>`).join('')}</ul><button class="b" id="show">Show the limits</button>`}</article>`;
+const stage = (c, shown) => `<div class="stage f"><div class="side fig">${svg('26 0 248 524', c.o + ' highlighted on a body map')}</div><div>${study(c, shown)}${lastUndo ? '<button class="chip undo" id="undo">Undo last rating</button>' : ''}</div></div>`;
+
+/* ---------- views ---------- */
+const V = {
+  today() {
+    const d = daily(), t = today(), n = due().length, k = streak(), seen = Object.keys(S.c).filter(x => C[x]).length;
+    const top = `<div class="top"><p>${nice(t)}${d.done ? '' : ': your new OAR'}</p><p>${k ? `${k}-day streak, ` : ''}${seen} of ${D.cards.length} learned</p></div>`;
+    if (!d.done) return `<div class="band"><div class="wrap hero">${top}${stage(C[d.id], d.shown)}</div></div>${focus()}`;
+    const c = d.id && C[d.id], left = pick();
+    return `<div class="band"><div class="wrap hero">${top}<div class="stage f"><div class="side fig">${svg('26 0 248 524', 'Body map')}</div><div class="card">${c ? `<h2>${esc(c.o)}: done for today</h2><p style="margin-top:10px">${esc(siteNames(c))}, ${esc(c.g)}. You said “${LV[lv(c.id)]}”, so it comes back ${when(Math.max(0, gap(t, S.c[c.id].due)))}.</p>` : '<h2>You have seen every OAR</h2>'}
+      <div style="margin-top:24px">${n ? `<h3>${n} OAR${n > 1 ? 's' : ''} ready to review</h3><div class="row" style="margin-top:12px"><a class="b" style="text-decoration:none" href="#review">Review past OARs</a></div>` : '<h3>Nothing due for review</h3><p style="margin-top:6px">Come back tomorrow, or keep going below.</p>'}</div>
+      <div class="row" style="margin-top:22px">${left ? '<button class="b q" id="extra">Learn another new OAR</button>' : ''}${c ? `<button class="b q" data-open="${c.id}">See today’s OAR again</button>` : ''}${lastUndo ? '<button class="b q" id="undo">Undo last rating</button>' : ''}</div></div></div></div></div>${focus()}`;
+  },
+  review() {
+    const d = daily(), q = S.q;
+    if (q && q.ids.length) {
+      const c = C[q.ids[0]], tot = q.done + q.ids.length;
+      return `<div class="band"><div class="wrap hero"><div class="top"><p>${esc(q.name)}: ${q.done + 1} of ${tot}</p><button class="chip" id="stop">End session</button></div>${stage(c, q.shown)}</div></div>`;
+    }
+    const n = due(), seen = Object.keys(S.c).filter(x => C[x]), t = today(), soon = seen.filter(id => S.c[id].due > t).sort((a,b) => S.c[a].due < S.c[b].due ? -1 : 1);
+    return `<div class="band"><div class="wrap hero"><h2>${S.q0 ? 'Session complete' : n.length ? `${n.length} OAR${n.length > 1 ? 's' : ''} due today` : seen.length ? 'All caught up' : 'Nothing to review yet'}</h2>
+      <p style="margin:12px 0 18px">${!d.done ? 'Start with today’s new OAR, then come back here for the ones you have already seen.' : n.length ? 'The ones you know least come up most often.' : seen.length ? 'You can still practice OARs early. An early look won’t inflate the schedule.' : 'Rate your first OAR and it will be scheduled for review.'}</p>
+      <div class="row">${!d.done ? '<a class="b" style="text-decoration:none" href="#today">Go to today’s OAR</a>' : ''}${n.length ? `<button class="b ${d.done ? '' : 'q'}" id="start">Start review</button>` : ''}${seen.length ? `<button class="b q" id="weak">Practice my weakest 10</button>` : ''}${lastUndo ? '<button class="b q" id="undo">Undo last rating</button>' : ''}</div></div></div>
+      <div class="wrap list">${n.length ? `<h3>Due now</h3>${n.map(item).join('')}` : ''}${soon.length ? `<h3>Coming up</h3>${soon.slice(0,12).map(item).join('')}` : ''}</div>`;
+  },
+  browse() {
+    const u = S.ui, organs = [...new Set(D.cards.map(c => c.o))].sort();
+    const sel = (id, lab, opts) => `<label for="${id}">${lab}<select id="${id}" data-f="${id.slice(2)}">${opts.map(([v,t]) => `<option value="${esc(v)}" ${String(u[id.slice(2)]) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+    return `<div class="band"><div class="wrap hero"><h2>Browse by disease site</h2><div class="chips" style="margin-top:16px">${[['','All sites'], ...D.sites].map(([k,t]) => `<button class="chip" data-site="${k}" aria-pressed="${u.site === k}">${esc(t)}</button>`).join('')}</div>
+      <div class="filters">${sel('f-organ','Organ',[['','All organs'],...organs.map(o => [o,o])])}${sel('f-lv','How well I know it',[['','Any rating'],...LV.map((x,i) => [i,x])])}${sel('f-ag','NCCN vs landmark trials',[['','Any'],['same','In unison'],['part','Partly agree'],['diff','Contradict'],['n','NCCN only'],['t','Landmark trials only']])}${sel('f-sort','Sort by',[['site','Disease site'],['organ','Organ'],['weak','Least known first'],['due','Next review']])}
+      <label for="f-q">Search<input type="search" id="f-q" value="${esc(u.q)}" placeholder="V20, QUANTEC, 5 fx…"></label></div></div></div><div class="wrap list" id="res">${results()}</div>`;
+  },
+  know() {
+    const cnt = f => { const a = [0,0,0,0,0]; D.cards.forEach(c => { if (!f || c.d.includes(f)) a[lv(c.id)]++; }); return a; }, all = cnt(''), k = S.ui.ks, bar = a => { const s = a.reduce((x,y) => x+y); return `<i>${[4,3,2,1,0].map(i => a[i] ? `<u class="k${i}" style="width:${a[i]/s*100}%"></u>` : '').join('')}</i>`; };
+    const inS = D.cards.filter(c => !k || c.d.includes(k));
+    return `<div class="band"><div class="wrap hero"><h2>How well I know them</h2><div class="big">${[4,3,2,1,0].map(i => `<div><span class="num">${all[i]}</span>${LV[i]}</div>`).join('')}</div></div></div>
+      <div class="wrap kn"><div class="fig" id="map">${svg('26 0 248 524', 'Body map colored by how well each organ is known')}<p class="s">Each organ takes the average of your ratings. Tap one to browse it.</p></div>
+      <div><h3 style="margin-bottom:12px">By disease site</h3><div class="lv">${[4,3,2,1,0].map(i => `<span><span class="dot k${i}"></span>${LV[i]}</span>`).join('')}</div>${D.sites.map(([s,t]) => { const a = cnt(s), n = a.reduce((x,y) => x+y); return `<button class="bar" data-ks="${s}" aria-label="${esc(t)}: ${n-a[0]} of ${n} seen"><span>${esc(t)}</span>${bar(a)}<span>${n-a[0]}/${n}</span></button>`; }).join('')}</div></div>
+      <div class="wrap"><label for="ks" style="font-weight:600;display:block;max-width:320px">Show ratings for<select id="ks"><option value="">All disease sites</option>${D.sites.map(([s,t]) => `<option value="${s}" ${k === s ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+      <div class="cols">${[1,2,3,4].map(i => { const a = inS.filter(c => lv(c.id) === i); return `<section class="col"><h3 class="k${i}">${LV[i]} (${a.length})</h3>${a.length ? a.map(c => `<button class="it" data-open="${c.id}"><span><b>${esc(c.o)}</b><span class="s">${esc(SN[c.d[0]])}, ${esc(c.g)}</span></span></button>`).join('') + `<p><button class="chip" data-quiz="${i}">Quiz me on these</button></p>` : '<p class="s">None yet</p>'}</section>`; }).join('')}</div></div>`;
+  },
+  about() {
+    return `<div class="band"><div class="wrap hero"><h2>About and backup</h2></div></div><div class="wrap txt">
+    <section><h3>How the schedule works</h3><p>Each day starts with one new OAR. After you see the limits, you rate how well you knew them, and that rating sets the next review. “No idea” brings it back in the same session. “Shaky” starts at 1 day, “Know it” at 3 days and “Know it cold” at 7. Every good review stretches the gap; a miss resets it.</p></section>
+    <section><h3>How the two tables are compared</h3><p>All 677 rows are here: 305 from the NCCN table and 372 from the landmark trials table, grouped into ${D.cards.length} OAR cards. Limits are compared only when organ, setting and metric line up. Strict and loose signs (&lt; and ≤) count as the same number, and maximum, Dmax and D0.03cc count as one metric.</p>
+      <ul><li><b class="same">= In unison:</b> every comparable landmark source gives the NCCN number.</li><li><b class="part">≈ Partly agree:</b> some sources match, the ranges overlap, or one source’s hard limit is the other’s limit.</li><li><b class="diff">≠ Contradict:</b> same metric, different numbers. Both are shown.</li><li><b>One document only:</b> the other table has no comparable limit.</li></ul>
+      <p>A dashed line marks a reference borrowed from a general review or another disease site. It decides the label only when the landmark table has nothing for that exact setting.</p></section>
+    <section><h3>Reading the limits</h3><p>Limit and hard limit follow the source tables: soft and hard, recommended and acceptable, or ideal and maximum. A trial rule shows that a whole plan was tolerable, not that the single limit is correct. NCCN’s own reference pages were not available when the table was compiled, so B and C origins are independent matches, not NCCN’s references.</p></section>
+    <section><h3>What the tables could not cover</h3><p>Limits for these trials sit in protocols or appendices that were not available: RTOG 0617 (protocol limits), RTOG 0813 and 0915 (original wording), NRG-BR001, SABR-COMET, UK SABR consensus, AAPM TG-101 beyond cord, Herman 2015, Alliance A021501, LAP07, FASTRACK II, RTOG 0225 and 0522, NRG HN002 and HN005, full sets for CHHiP, HYPO-RT-PC and PACE-B, PACE-C, FLAME, RTOG 0529 (original limits), RTOG 1203, PARCER, DBCG HYPO, and Emami 1991 beyond liver. Proton-specific and carbon-ion limits are also outside the landmark table.</p></section>
+    <section><h3>Back up your progress</h3><p>${saveOK ? 'Progress is saved in this browser only. Clearing site data or switching devices starts over, so copy a backup now and then.' : 'This browser is blocking storage, so progress will be lost when you close the page. Copy a backup before you leave.'}</p>
+      <div class="row" style="margin-top:12px"><button class="b" id="copy">Copy backup</button><span id="msg" role="status"></span></div><label for="bk" style="font-weight:600;display:block;margin-top:14px">Restore from a backup<textarea id="bk" rows="4" placeholder="Paste your backup text here"></textarea></label><button class="b q" id="restore" style="margin-top:10px">Restore</button></section>
+    <section><h3>Start over</h3><p>Erase every rating saved in this browser.</p><button class="b q" id="wipe" style="margin-top:10px">Erase my progress</button></section></div>`;
+  }
+};
+const focus = () => `<div class="wrap list"><label for="focus" style="font-weight:600;display:block;max-width:360px">Draw new OARs from<select id="focus"><option value="">All disease sites</option>${D.sites.map(([k,t]) => `<option value="${k}" ${S.focus === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>`;
+function item(id) {
+  const c = C[id], s = S.c[id], g = s ? gap(today(), s.due) : null, top = ['diff','part','same'].find(v => c.m.some(m => m.v === v));
+  const only = c.m.some(m => m.x.some(x => isN(x[0]))) ? 'NCCN' + (c.m.some(m => m.x.some(x => !isN(x[0]))) ? ' and trials, no shared metric' : ' only') : 'Trials only';
+  return `<button class="it" data-open="${id}"><span class="dot k${lv(id)}" title="${LV[lv(id)]}"></span><span><b>${esc(c.o)}</b><span class="s">${esc(siteNames(c))}, ${esc(c.g)}. ${s ? `${LV[s.r]}, ${g <= 0 ? 'due now' : 'review ' + when(g)}` : 'Not seen yet'}</span></span>${top ? `<span class="v ${top}"><span aria-hidden="true">${VD[top][0]}</span>${VD[top][1]}</span>` : `<span class="v one">${only}</span>`}</button>`;
+}
+function filtered() {
+  const u = S.ui, q = u.q.trim().toLowerCase();
+  let a = D.cards.filter(c => (!u.site || c.d.includes(u.site)) && (!u.organ || c.o === u.organ) && (!u.shape || c.s === u.shape) && (u.lv === '' || lv(c.id) === +u.lv));
+  if (u.ag === 'n' || u.ag === 't') a = a.filter(c => c.m.every(m => m.x.every(x => isN(x[0]) === (u.ag === 'n')))); else if (u.ag) a = a.filter(c => c.m.some(m => m.v === u.ag));
+  if (q) a = a.filter(c => q.split(/\s+/).every(w => text(c).includes(w)));
+  const ix = Object.fromEntries(D.sites.map((s,i) => [s[0], i])), by = {site:(x,y) => ix[x.d[0]] - ix[y.d[0]] || x.o.localeCompare(y.o), organ:(x,y) => x.o.localeCompare(y.o) || ix[x.d[0]] - ix[y.d[0]], weak:(x,y) => (lv(x.id) || 9) - (lv(y.id) || 9), due:(x,y) => (S.c[x.id]?.due || '9') < (S.c[y.id]?.due || '9') ? -1 : 1};
+  return a.sort(by[u.sort] || by.site);
+}
+const text = c => c._t ||= [c.o, c.g, siteNames(c), ...c.m.map(m => m.k), ...c.m.flatMap(m => m.x.map(x => Object.values(E(x[0])).join(' ')))].join(' ').toLowerCase();
+function results() {
+  const a = filtered(), u = S.ui; let g = '';
+  return `${u.site && SITENOTE[u.site] ? `<p class="note">${SITENOTE[u.site]}</p>` : ''}<div class="row" style="justify-content:space-between;margin-top:14px"><p style="font-weight:600">${a.length} OAR${a.length === 1 ? '' : 's'}${u.shape ? ` for the organ you tapped` : ''}</p><div class="row">${a.length ? `<button class="b" id="quiz">Quiz me on ${a.length === 1 ? 'this' : 'these'}</button>` : ''}<button class="b q" id="clear">Clear filters</button></div></div>${a.map(c => { const h = u.sort === 'site' ? SN[c.d[0]] : '', o = h && h !== g ? `<h3>${esc(g = h)}</h3>` : ''; return o + item(c.id); }).join('') || '<p style="margin-top:20px">No OAR matches these filters. Clear one to see more.</p>'}`;
+}
+
+/* ---------- drawing and routing ---------- */
+const view = () => V[location.hash.slice(1)] ? location.hash.slice(1) : 'today';
+function draw(keep) {
+  const v = view(), y = scrollY; $('#main').innerHTML = V[v]();
+  $$('nav a').forEach(a => a.hash.slice(1) === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  const n = due().length; $('#due').hidden = !n; $('#due').textContent = n;
+  const c = v === 'today' ? S.daily?.id && C[S.daily.id] : v === 'review' && S.q?.ids.length ? C[S.q.ids[0]] : null; if (c) mark($('#main'), c.s);
+  if (v === 'know') paint();
+  $('#pre').hidden = !PREVIEW; $('#pretxt').textContent = `Example version${S.sample ? ', sample ratings' : ''}${S.off ? `, viewing ${nice(today())}` : ''}`;
+  if (keep) scrollTo(0, y); save();
+}
+function paint() {
+  const by = {}; D.cards.forEach(c => { if (lv(c.id)) (by[c.s] ||= []).push(lv(c.id)); });
+  $$('#map [data-s], #map .skin0').forEach(e => { const s = e.dataset.s || 'skin', a = by[s], ln = e.classList.contains('ln');
+    if (a) { const col = `var(--l${Math.round(a.reduce((x,y) => x+y) / a.length)})`; e.style[ln ? 'stroke' : 'fill'] = s === 'skin' ? '' : col; } e.style.cursor = s === 'skin' ? '' : 'pointer'; });
+}
+const to = v => { if (view() === v) { draw(); scrollTo(0,0); } else location.hash = v; };
+function show(id) { const c = C[id], b = $('#dbody'), r = lv(id); b.innerHTML = `${head(c)}<p class="s" style="margin-top:10px;font-weight:600">${r ? `Your rating: ${LV[r]}. Next review ${nice(S.c[id].due)}.` : 'Not rated yet'}</p><div style="margin-top:14px">${answer(c)}</div>${rates(id, r ? 'Rate it again' : 'How well do you know it?')}${detail(c)}`; const d = $('#dlg'); if (!d.open) d.showModal(); d.scrollTop = 0; mark(b, c.s); }
+function quiz(ids, name) { S.q = {ids:[...ids], done:0, shown:false, name}; S.q0 = false; lastUndo = null; to('review'); }
+function rate(id, r, inDlg) {
+  lastUndo = JSON.stringify({c:S.c[id] || null, id, daily:S.daily, q:S.q});
+  S.c[id] = next(S.c[id], r, today());
+  if (S.daily?.id === id && S.daily.date === today()) S.daily.done = true;
+  if (inDlg) { $('#dlg').close(); draw(true); return; }
+  if (view() === 'review' && S.q) { const q = S.q; q.ids.shift(); q.shown = false; if (r === 1) q.ids.push(id); else q.done++; if (!q.ids.length) { S.q = null; S.q0 = true; } }
+  draw(); scrollTo(0,0);
+}
+function undo() { const u = JSON.parse(lastUndo); if (u.c) S.c[u.id] = u.c; else delete S.c[u.id]; S.daily = u.daily; S.q = u.q; S.q0 = false; lastUndo = null; draw(); }
+function reveal() { const v = view(); if (v === 'today' && !S.daily.done) S.daily.shown = true; else if (v === 'review' && S.q) S.q.shown = true; else return; draw(true); $('.m')?.scrollIntoView({block:'nearest'}); }
+function sample() {
+  S = {...fresh(), sample:true}; let x = 11; const rnd = () => (x = x * 16807 % 2147483647) / 2147483647, t = today();
+  D.cards.slice(1, 47).forEach((c, i) => { let d = add(t, -Math.round(24 - i/2)), st, lean = 1.6 + rnd() * 2.2; while (d < t) { st = next(st, Math.max(1, Math.min(4, Math.round(lean + rnd()*1.6 - .8))), d); lean += .25; d = st.iv ? st.due : add(d, 1); } if (st) { if (!st.iv) st.due = add(st.last, 1); S.c[c.id] = st; } });
+}
+let armed = 0;
+function sure(b, f) { if (armed === b) { armed = 0; f(); } else { armed = b; const t = b.textContent; b.textContent = 'Tap again to erase'; setTimeout(() => { if (armed === b) armed = 0; if (b.isConnected) b.textContent = t; }, 4000); } }
+document.addEventListener('click', e => {
+  const b = e.target.closest('button,[data-s]'); if (!b || !D) return; const d = b.dataset, id = b.id;
+  if (d.rate) return rate(d.id, +d.rate, !!b.closest('dialog'));
+  if (d.open) return show(d.open);
+  if ('site' in d) { S.ui.site = d.site; S.ui.shape = ''; return draw(true); }
+  if (d.ks) { S.ui = {...fresh().ui, site:d.ks, ks:S.ui.ks}; return to('browse'); }
+  if (d.quiz) return quiz(D.cards.filter(c => lv(c.id) === +d.quiz && (!S.ui.ks || c.d.includes(S.ui.ks))).map(c => c.id), LV[d.quiz]);
+  if (d.s && b.closest('#map')) { S.ui = {...fresh().ui, shape:d.s, ks:S.ui.ks}; return to('browse'); }
+  const A = {show:reveal, undo, x:() => $('#dlg').close(), stop:() => { S.q = null; draw(); }, start:() => quiz(due(), 'Review'), weak:() => quiz(Object.keys(S.c).filter(k => C[k]).sort((a,b) => S.c[a].r - S.c[b].r || S.c[a].ez - S.c[b].ez).slice(0,10), 'Weakest first'),
+    extra:() => { S.daily = {date:today(), id:pick(), done:false, shown:false}; lastUndo = null; to('today'); }, quiz:() => quiz(filtered().map(c => c.id), 'Quiz'), clear:() => { S.ui = {...fresh().ui, ks:S.ui.ks}; draw(true); },
+    copy:() => { const t = JSON.stringify({radoarnc:1, c:S.c, focus:S.focus}); navigator.clipboard?.writeText(t).then(() => $('#msg').textContent = 'Copied. Paste it somewhere safe.', () => { $('#bk').value = t; $('#bk').select(); $('#msg').textContent = 'Copy was blocked. The text is selected in the box below.'; }); },
+    restore:() => { try { const o = JSON.parse($('#bk').value); if (!o.radoarnc || !o.c) throw 0; const ok = Object.entries(o.c).filter(([k,s]) => C[k] && s && s.r >= 1 && s.r <= 4 && /^\d{4}-\d\d-\d\d$/.test(s.due) && Array.isArray(s.h)); S = {...fresh(), c:Object.fromEntries(ok), focus:SN[o.focus] ? o.focus : ''}; draw(true); $('#msg').textContent = `Restored ${ok.length} OARs.`; } catch (x) { $('#msg').textContent = 'That is not a RadO(AR)nc backup. Paste the whole text you copied.'; } },
+    wipe:() => sure(b, () => { S = fresh(); lastUndo = null; to('today'); }), 'p-reset':() => sure(b, () => { S = fresh(); lastUndo = null; b.textContent = 'Start fresh'; to('today'); }),
+    'p-sample':() => { const go = () => { sample(); lastUndo = null; b.textContent = 'Load sample ratings'; to('today'); }; if (Object.keys(S.c).length && !S.sample) { if (armed === b) { armed = 0; go(); } else { armed = b; b.textContent = 'Tap again: this replaces your ratings'; setTimeout(() => { armed = 0; b.textContent = 'Load sample ratings'; }, 4000); } } else go(); },
+    'p-next':() => { S.off = (S.off || 0) + 1; S.q = null; S.q0 = false; lastUndo = null; to('today'); }};
+  if (id && Object.hasOwn(A, id)) A[id]();
+});
+document.addEventListener('change', e => { const t = e.target; if (t.dataset.f && t.dataset.f !== 'q') { S.ui[t.dataset.f] = t.value; $('#res').innerHTML = results(); save(); } else if (t.id === 'ks') { S.ui.ks = t.value; draw(true); } else if (t.id === 'focus') { S.focus = t.value; if (!S.daily.done && !S.daily.shown) S.daily = null; draw(true); } });
+document.addEventListener('input', e => { if (e.target.id === 'f-q') { S.ui.q = e.target.value; $('#res').innerHTML = results(); save(); } });
+document.addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || $('#dlg').open || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === ' ' && $('#show') && !/BUTTON|A/.test(e.target.tagName)) { e.preventDefault(); reveal(); } else if (/^[1-4]$/.test(e.key)) $(`#main [data-rate="${e.key}"]`)?.click(); });
+$('#dlg').addEventListener('click', e => { if (e.target === $('#dlg')) $('#dlg').close(); });
+addEventListener('hashchange', () => { if (D) { if (view() !== 'review') S.q0 = false; draw(); scrollTo(0,0); } });
+/* a tab left open overnight moves on to the new day */
+document.addEventListener('visibilitychange', () => { if (D && !document.hidden && S.daily?.date !== today() && view() === 'today') draw(); });
+fetch('oar-data.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { D = d; d.cards.forEach(c => C[c.id] = c); SN = Object.fromEntries(d.sites); load(); if (S.q) S.q.ids = S.q.ids.filter(i => C[i]); draw(); }).catch(e => { console.error(e); if ($('#load')) $('#load').textContent = 'The constraint tables did not load. Check your connection and reload the page.'; });
+}
+</script>
+</body>
+</html>
